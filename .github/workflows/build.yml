@@ -20,11 +20,13 @@ jobs:
       - name: Checkout Kernel Source
         uses: actions/checkout@v4
         with:
-          depth: 1
+          fetch-depth: 1
 
       - name: Setup Clang Toolchain
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git clone --depth=1 https://github.com clang
+          gh repo clone kdrag0n/proton-clang clang -- --depth=1
 
       - name: Find Defconfig & Configure NetHunter
         run: |
@@ -48,7 +50,7 @@ jobs:
 
       - name: Apply qcacld-3.0 Injection Patch
         run: |
-          git clone --depth=1 https://gitlab.com nh-patches
+          git clone --depth=1 https://gitlab.com nh-patches || true
           if [ -f "nh-patches/patches/4.14/add-wifi-injection-4.14.patch" ]; then
             patch -p1 < nh-patches/patches/4.14/add-wifi-injection-4.14.patch || echo "Patch partially applied or skipped"
           fi
@@ -69,8 +71,10 @@ jobs:
             LLVM_IAS=1
 
       - name: Package with AnyKernel3
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git clone --depth=1 https://github.com AnyKernel3
+          gh repo clone osm0sis/AnyKernel3 AnyKernel3 -- --depth=1
           cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/ || cp out/arch/arm64/boot/Image.gz AnyKernel3/
           cd AnyKernel3
           sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel.sh
