@@ -29,8 +29,10 @@ jobs:
           gh repo clone kdrag0n/proton-clang clang -- --depth=1
 
       - name: Add RTL8812BU (88x2bu) Driver
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git clone --depth=1 https://github.com drivers/net/wireless/rtl88x2bu
+          gh repo clone RinCat/RTL88x2BU-Linux-Driver drivers/net/wireless/rtl88x2bu -- --depth=1
           sed -i 's/CONFIG_PLATFORM_I386_PC = y/CONFIG_PLATFORM_I386_PC = n/g' drivers/net/wireless/rtl88x2bu/Makefile
           sed -i 's/CONFIG_PLATFORM_ARM64_RPI = n/CONFIG_PLATFORM_ARM64_RPI = y/g' drivers/net/wireless/rtl88x2bu/Makefile
           echo 'source "drivers/net/wireless/rtl88x2bu/Kconfig"' >> drivers/net/wireless/Kconfig
@@ -69,7 +71,7 @@ jobs:
         run: |
           export ARCH=arm64
           export SUBARCH=arm64
-          export PATH="${pwd}/clang/bin:$PATH"
+          export PATH="${PWD}/clang/bin:$PATH"
           mkdir -p out
           make O=out ARCH=arm64 $DEFCONFIG_NAME
           make -j$(nproc --all) O=out \
