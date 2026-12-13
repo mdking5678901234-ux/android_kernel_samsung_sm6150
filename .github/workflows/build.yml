@@ -1,4 +1,4 @@
-name: Build Galaxy A71 NetHunter Kernel
+name: Build Galaxy A71 NetHunter Kernel (RTL8812BU)
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git gnupg gperf liblz4-dev lz4 libncurses-dev libssl-dev libxml2-utils lzop rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 device-tree-compiler cpio
+          sudo apt-get install -y bc bison build-essential ccache curl flex git gnupg gperf liblz4-dev libncurses-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush schedtool squashfs-tools xsltproc zip zlib1g-dev python3
 
       - name: Checkout Kernel Source
         uses: actions/checkout@v4
@@ -27,6 +27,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh repo clone kdrag0n/proton-clang clang -- --depth=1
+
+      - name: Add RTL8812BU (88x2bu) Driver
+        run: |
+          git clone --depth=1 https://github.com drivers/net/wireless/rtl88x2bu
+          sed -i 's/CONFIG_PLATFORM_I386_PC = y/CONFIG_PLATFORM_I386_PC = n/g' drivers/net/wireless/rtl88x2bu/Makefile
+          sed -i 's/CONFIG_PLATFORM_ARM64_RPI = n/CONFIG_PLATFORM_ARM64_RPI = y/g' drivers/net/wireless/rtl88x2bu/Makefile
+          echo 'source "drivers/net/wireless/rtl88x2bu/Kconfig"' >> drivers/net/wireless/Kconfig
+          echo 'obj-$(CONFIG_RTL8822BU) += rtl88x2bu/' >> drivers/net/wireless/Makefile
 
       - name: Find Defconfig & Configure NetHunter
         run: |
@@ -46,6 +54,8 @@ jobs:
           CONFIG_ATH9K_HTC=y
           CONFIG_RT2800USB=y
           CONFIG_RTL8187=y
+          CONFIG_RTL8822BU=y
+          CONFIG_SDP=y
           EOC
 
       - name: Apply qcacld-3.0 Injection Patch
@@ -59,7 +69,7 @@ jobs:
         run: |
           export ARCH=arm64
           export SUBARCH=arm64
-          export PATH="$(pwd)/clang/bin:$PATH"
+          export PATH="${pwd}/clang/bin:$PATH"
           mkdir -p out
           make O=out ARCH=arm64 $DEFCONFIG_NAME
           make -j$(nproc --all) O=out \
@@ -78,11 +88,11 @@ jobs:
           cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/ || cp out/arch/arm64/boot/Image.gz AnyKernel3/
           cd AnyKernel3
           sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel.sh
-          sed -i 's|/dev/block/platform/omap/omap_hsmmc.0/by-name/boot|/dev/block/bootdevice/by-name/boot|g' anykernel.sh
-          zip -r9 ../NetHunter-Kernel-A715F.zip * -x .git README.md *placeholder
+          sed -i 's|/dev/block/platform/omap/omap_hsmmc.0/by-name/boot|/dev/block/by-name/boot|g' anykernel.sh
+          zip -r9 ../NetHunter-Kernel-A715F-8812BU.zip * -x .git README.md *placeholder
 
       - name: Upload Flashable Kernel ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: NetHunter-Kernel-A715F
-          path: NetHunter-Kernel-A715F.zip
+          name: NetHunter-Kernel-A715F-8812BU
+          path: NetHunter-Kernel-A715F-8812BU.zip
