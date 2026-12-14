@@ -40,7 +40,12 @@ jobs:
 
       - name: Find Defconfig & Configure NetHunter
         run: |
-          DEFCONFIG_PATH=$(find arch/arm64/configs -name "*a71*defconfig" | head -n 1)
+          DEFCONFIG_PATH=$(find arch/arm64/configs -type f \( -name "*a71*defconfig" -o -name "*sm6150*defconfig" \) | head -n 1)
+          if [ -z "$DEFCONFIG_PATH" ]; then
+            echo "Available configs:"
+            find arch/arm64/configs -type f
+            exit 1
+          fi
           echo "Found defconfig: $DEFCONFIG_PATH"
           echo "DEFCONFIG_NAME=${DEFCONFIG_PATH#arch/arm64/configs/}" >> $GITHUB_ENV
 
